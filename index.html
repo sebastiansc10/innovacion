@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AguaRuta · Abastecimiento de agua</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--azul:#0b3d63;--agua:#1597c9;--agua2:#e3f3fa;--bg:#f3f7fa;--card:#fff;--ink:#14212b;--mut:#5d6b77;--line:#d9e3ea;--ok:#17834a;--okbg:#e5f5ec;--warn:#9a6200;--warnbg:#fdf1d8;--err:#b3261e;--errbg:#fbe9e7;--r:12px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,Arial,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{background:var(--azul);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:1000}
+header .logo{font-weight:700;font-size:19px;letter-spacing:.2px}
+header .logo span{color:#7fd3f2}
+header .rol{margin-left:auto;font-size:13px;background:rgba(255,255,255,.14);padding:4px 10px;border-radius:20px}
+header button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer;min-height:36px}
+main{max-width:1100px;margin:0 auto;padding:16px 16px 96px}
+h1{font-size:26px;line-height:1.15;margin:4px 0 6px}
+h2{font-size:19px;margin:0 0 10px}
+p.sub{color:var(--mut);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);min-height:46px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid #7fd3f2;outline-offset:1px;border-color:var(--agua)}
+.hint{font-size:13px;color:var(--mut);margin-top:3px}
+.ferr{font-size:13px;color:var(--err);margin-top:3px;min-height:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:600;border-radius:10px;border:1.5px solid var(--azul);padding:10px 16px;min-height:46px;cursor:pointer;background:#fff;color:var(--azul)}
+.btn.pri{background:var(--azul);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.bad{background:#fff;border-color:var(--err);color:var(--err)}
+.btn.full{width:100%}
+.btn:disabled{opacity:.55;cursor:wait}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.msg{border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}
+.msg.ok{background:var(--okbg);color:var(--ok)}.msg.err{background:var(--errbg);color:var(--err)}.msg.warn{background:var(--warnbg);color:var(--warn)}.msg.info{background:var(--agua2);color:var(--azul)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:20px}
+.b-pendiente{background:var(--warnbg);color:var(--warn)}.b-aceptado{background:var(--agua2);color:var(--azul)}.b-rechazado{background:var(--errbg);color:var(--err)}.b-entregado{background:var(--okbg);color:var(--ok)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:40px;color:var(--ink)}
+.chip.on{background:var(--azul);border-color:var(--azul);color:#fff}
+.opt{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;cursor:pointer;font-weight:400}
+.opt input{width:22px;min-height:22px;margin-top:2px;flex:none}
+.opt.on{border-color:var(--agua);background:var(--agua2)}
+.opt b{display:block}
+.total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px dashed var(--line);padding-top:10px;margin-top:8px}
+.total .v{font-size:28px;font-weight:700;color:var(--azul)}
+.map{height:300px;border-radius:12px;border:1px solid var(--line);z-index:1}
+.map.big{height:420px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi .l{font-size:13px;color:var(--mut)}.kpi .n{font-size:24px;font-weight:700;color:var(--azul)}
+.bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+.bar .t{width:150px;flex:none}.bar .f{height:16px;border-radius:4px;background:var(--agua)}.bar .x{color:var(--mut);font-size:13px}
+.ped{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;background:#fff}
+.ped .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.ped dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:14px;margin:8px 0}
+.ped dt{color:var(--mut)}.ped dd{margin:0}
+.stop{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--agua);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:1000}
+.tabs button{flex:1;border:0;background:none;font:inherit;font-size:13px;padding:10px 4px 12px;cursor:pointer;color:var(--mut);min-height:56px}
+.tabs button.on{color:var(--azul);font-weight:700;box-shadow:inset 0 3px 0 var(--agua)}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:10px}
+.rolecard{border:1.5px solid var(--line);border-radius:16px;background:#fff;padding:20px;cursor:pointer;text-align:left;font:inherit;color:var(--ink)}
+.rolecard:hover{border-color:var(--agua)}
+.rolecard .ic{font-size:30px;width:52px;height:52px;border-radius:14px;background:var(--agua2);display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.demo{background:#fff4d6;color:#7a4b00;font-size:13px;text-align:center;padding:6px}
+.pin{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;color:#fff;font:700 13px Inter,Arial;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:600}
+.scroll{overflow-x:auto}
+.steps{display:flex;gap:6px;margin:0 0 14px;font-size:13px}
+.steps div{flex:1;padding:6px;border-radius:8px;background:#fff;border:1px solid var(--line);text-align:center;color:var(--mut)}
+.steps div.on{background:var(--azul);color:#fff;border-color:var(--azul)}
+</style>
+</head>
+<body>
+<div id="demoBar"></div>
+<header>
+  <div class="logo">Agua<span>Ruta</span></div>
+  <div class="rol" id="rolChip">Inicio</div>
+  <button id="btnSalir" hidden>Cambiar rol</button>
+</header>
+<main id="app"><p>Cargando…</p></main>
+<nav class="tabs" id="tabs" hidden></nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+{
+/* ========== CONFIGURACIÓN ========== */
+const CFG = {
+  url: 'https://ytcylgqvizadinooqhra.supabase.co',
+  key: 'sb_publishable_CZBhIgD2umQ16yBgKZqyDg_aIyt4vdH',
+  pinDistribuidor: '1234',          // PIN de acceso del distribuidor (demo)
+  yape: '987 654 321',              // Número Yape/Plin del distribuidor (ejemplo)
+  titular: 'Distribuidora AguaRuta' // Titular de la cuenta (ejemplo)
+};
+const DEMO = /[?&]demo/.test(location.search);
+
+/* ========== UTILIDADES ========== */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const soles = n => 'S/ ' + Number(n || 0).toLocaleString('es-PE', {minimumFractionDigits:2, maximumFractionDigits:2});
+const num = n => Number(n || 0).toLocaleString('es-PE');
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const hoy = () => ymd(new Date());
+const manana = () => { const d = new Date(); d.setDate(d.getDate()+1); return ymd(d); };
+const fFecha = s => { if (!s) return ''; const [y,m,d] = s.slice(0,10).split('-'); return `${d}/${m}/${y}`; };
+const fHora = s => s ? s.slice(0,5) : '';
+const fCreado = s => { const d = new Date(s); return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const SERV = {solo_agua:'Solo agua', agua_mantenimiento:'Agua + mantenimiento y limpieza de cilindro'};
+const EST = {pendiente:'Pendiente de validación', aceptado:'Aceptado', rechazado:'Rechazado', entregado:'Entregado'};
+function km(a, b) { // Haversine
+  const R = 6371, r = x => x * Math.PI / 180;
+  const dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
+  const h = Math.sin(dLat/2)**2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+/* ========== CAPA DE DATOS (Supabase o demo) ========== */
+let api;
+if (!DEMO) {
+  const sb = supabase.createClient(CFG.url, CFG.key);
+  const run = async q => { const { data, error } = await q; if (error) throw new Error(error.message); return data; };
+  api = {
+    getConfig: () => run(sb.from('configuracion').select('*').eq('id', 1).single()),
+    saveConfig: c => run(sb.from('configuracion').update({...c, actualizado: new Date().toISOString()}).eq('id', 1).select().single()),
+    findPoblador: dni => run(sb.from('pobladores').select('*').eq('dni', dni).maybeSingle()),
+    savePoblador: p => run(sb.from('pobladores').upsert(p, {onConflict: 'dni'}).select().single()),
+    crearPedido: p => run(sb.from('pedidos').insert(p).select().single()),
+    misPedidos: id => run(sb.from('pedidos').select('*').eq('poblador_id', id).order('creado', {ascending: false})),
+    pedidos: () => run(sb.from('pedidos').select('*, pobladores(*)').order('creado', {ascending: false})),
+    actualizar: (id, patch) => run(sb.from('pedidos').update(patch).eq('id', id))
+  };
+} else {
+  // Modo demo: datos de ejemplo en memoria, replica la lógica del backend
+  const conf = {id:1, precio_litro:0.05, monto_mantenimiento:20, base_lat:-11.870, base_lng:-77.030, radio_km:6};
+  const P = [
+    ['70451236','Rosa Quispe Huamán','987111222','Juan Quispe (hijo)','987333444','Mz. B Lt. 4, frente a la losa deportiva',-11.8612,-77.0221],
+    ['45127896','Víctor Mamani Rojas','986555666','Elena Rojas (esposa)','986777888','AA.HH. Las Lomas, pasaje 3',-11.8785,-77.0402],
+    ['71236548','Lucía Torres Pari','985121314','Pedro Torres (padre)','985151617','Calle Los Pinos s/n, casa verde',-11.8551,-77.0362],
+    ['46985231','Marco Chávez Ccori','984181920','Ana Ccori (madre)','984212223','Mz. F Lt. 12, junto al comedor popular',-11.8843,-77.0187],
+    ['72569841','Carmen Flores Apaza','983242526','Luis Flores (hermano)','983272829','Parte alta, última casa del pasaje',-11.8667,-77.0478],
+    ['43215987','Julio Ramos Inga','982303132','Sara Inga (esposa)','982333435','Al costado del reservorio comunal',-11.8908,-77.0305]
+  ].map((a,i) => ({id:'p'+i, dni:a[0], nombres:a[1], telefono:a[2], contacto_familiar:a[3], telefono_familiar:a[4], referencia:a[5], lat:a[6], lng:a[7], creado:new Date().toISOString()}));
+  let seq = 100;
+  const D = [];
+  const mk = (pi, litros, serv, estado, dias, extra = {}) => {
+    const mant = serv === 'agua_mantenimiento' ? conf.monto_mantenimiento : 0;
+    const total = Math.round((litros * conf.precio_litro + mant) * 100) / 100;
+    const c = new Date(); c.setDate(c.getDate() - dias); c.setHours(8 + (seq % 9), (seq * 7) % 60);
+    D.push({id:++seq, poblador_id:P[pi].id, litros, servicio:serv, precio_litro:conf.precio_litro, monto_mantenimiento:mant, total,
+      metodo_pago:['Yape','Plin','Yape'][seq%3], nro_operacion:String(10000000 + seq*7919).slice(0,8), monto_pagado:total, pago_validado:estado!=='pendiente' && estado!=='rechazado',
+      estado, motivo_rechazo:null, fecha_entrega:null, hora_entrega:null, orden_ruta:null, creado:c.toISOString(), ...extra});
+  };
+  const d0 = new Date(); const fd = n => { const d = new Date(); d.setDate(d0.getDate() + n); return ymd(d); };
+  mk(0, 1000, 'agua_mantenimiento', 'entregado', 6, {fecha_entrega:fd(-5), hora_entrega:'09:00:00'});
+  mk(1, 500, 'solo_agua', 'entregado', 6, {fecha_entrega:fd(-5), hora_entrega:'10:00:00'});
+  mk(3, 1100, 'solo_agua', 'entregado', 4, {fecha_entrega:fd(-3), hora_entrega:'08:30:00'});
+  mk(5, 600, 'agua_mantenimiento', 'rechazado', 4, {motivo_rechazo:'El monto pagado no coincide con el total'});
+  mk(2, 800, 'solo_agua', 'aceptado', 1, {fecha_entrega:fd(1), hora_entrega:'09:00:00'});
+  mk(4, 1100, 'agua_mantenimiento', 'aceptado', 1, {fecha_entrega:fd(1), hora_entrega:'10:30:00'});
+  mk(0, 500, 'solo_agua', 'aceptado', 1, {fecha_entrega:fd(1), hora_entrega:'12:00:00'});
+  mk(3, 600, 'solo_agua', 'aceptado', 0, {fecha_entrega:fd(1), hora_entrega:'14:00:00'});
+  mk(1, 1000, 'agua_mantenimiento', 'pendiente', 0);
+  mk(5, 250, 'solo_agua', 'pendiente', 0, {monto_pagado:10});
+  const wait = v => new Promise(r => setTimeout(() => r(structuredClone(v)), 150));
+  api = {
+    getConfig: () => wait(conf),
+    saveConfig: c => { Object.assign(conf, c); return wait(conf); },
+    findPoblador: dni => wait(P.find(p => p.dni === dni) || null),
+    savePoblador: p => { let x = P.find(q => q.dni === p.dni); if (x) Object.assign(x, p); else { x = {id:'p'+P.length, ...p}; P.push(x); } return wait(x); },
+    crearPedido: p => {
+      const pb = P.find(q => q.id === p.poblador_id);
+      const d = km({lat:conf.base_lat, lng:conf.base_lng}, pb);
+      if (d > conf.radio_km) return Promise.reject(new Error(`La vivienda está fuera de la zona de cobertura (${d.toFixed(1)} km)`));
+      const mant = p.servicio === 'agua_mantenimiento' ? conf.monto_mantenimiento : 0;
+      const row = {id:++seq, ...p, precio_litro:conf.precio_litro, monto_mantenimiento:mant, total:Math.round((p.litros*conf.precio_litro + mant)*100)/100,
+        pago_validado:false, estado:'pendiente', motivo_rechazo:null, fecha_entrega:null, hora_entrega:null, orden_ruta:null, creado:new Date().toISOString()};
+      D.push(row); return wait(row);
+    },
+    misPedidos: id => wait(D.filter(x => x.poblador_id === id).sort((a,b) => b.creado.localeCompare(a.creado))),
+    pedidos: () => wait(D.map(x => ({...x, pobladores:P.find(p => p.id === x.poblador_id)})).sort((a,b) => b.creado.localeCompare(a.creado))),
+    actualizar: (id, patch) => { Object.assign(D.find(x => x.id === id), patch); return wait(null); }
+  };
+  if(!/nobar/.test(location.search)) $('#demoBar').innerHTML = '<div class="demo">Modo demo: datos de ejemplo en memoria (no se guardan en Supabase)</div>';
+}
+
+/* ========== ESTADO Y NAVEGACIÓN ========== */
+const S = { rol:null, vista:'inicio', conf:null, poblador:null, ultimoPedido:null, filtro:'pendiente', fechaRuta:null, desde:null, hasta:null };
+let mapa = null, timer = null;
+function ir(vista) { S.vista = vista; render(); window.scrollTo(0, 0); }
+function tabs(items) {
+  const t = $('#tabs');
+  if (!items) { t.hidden = true; return; }
+  t.hidden = false;
+  t.innerHTML = items.map(([v, l]) => `<button data-v="${v}" class="${S.vista === v ? 'on' : ''}">${l}</button>`).join('');
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ir(b.dataset.v); });
+$('#btnSalir').addEventListener('click', () => { S.rol = null; S.poblador = null; ir('inicio'); });
+
+async function render() {
+  if (mapa) { mapa.remove(); mapa = null; }
+  clearInterval(timer);
+  $('#btnSalir').hidden = !S.rol;
+  $('#rolChip').textContent = S.rol === 'poblador' ? 'Poblador' : S.rol === 'distribuidor' ? 'Distribuidor' : 'Inicio';
+  const app = $('#app');
+  try {
+    if (!S.conf) S.conf = await api.getConfig();
+    const V = {inicio:vInicio, 'p-datos':vPDatos, 'p-pedido':vPPedido, 'p-ok':vPOk, 'p-mis':vPMis,
+               'd-login':vDLogin, 'd-pedidos':vDPedidos, 'd-ruta':vDRuta, 'd-tarifas':vDTarifas, 'd-reportes':vDReportes};
+    if (S.rol === 'poblador') tabs(S.poblador ? [['p-pedido','Nuevo pedido'],['p-mis','Mis pedidos'],['p-datos','Mis datos']] : null);
+    else if (S.rol === 'distribuidor' && S.vista !== 'd-login') tabs([['d-pedidos','Pedidos'],['d-ruta','Ruta'],['d-tarifas','Tarifas'],['d-reportes','Reportes']]);
+    else tabs(null);
+    await V[S.vista](app);
+  } catch (e) {
+    app.innerHTML = `<div class="msg err">No se pudo conectar con el servidor: ${esc(e.message)}</div>
+      <p class="hint">Verifica tu conexión a internet y que las tablas existan en Supabase.</p>
+      <button class="btn" id="reint">Reintentar</button>`;
+    $('#reint').onclick = () => { S.conf = null; render(); };
+  }
+}
+
+function mapaBase(id, center, zoom = 14) {
+  mapa = L.map(id, {scrollWheelZoom:false}).setView(center, zoom);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(mapa);
+  return mapa;
+}
+const icono = (txt, color) => L.divIcon({className:'', html:`<div class="pin" style="background:${color}">${esc(txt)}</div>`, iconSize:[28,28], iconAnchor:[14,14]});
+
+/* ========== INICIO ========== */
+function vInicio(app) {
+  app.innerHTML = `
+  <h1>Agua para tu hogar, con entregas planificadas</h1>
+  <p class="sub">Solicita abastecimiento de agua en zonas sin red de agua potable o gestiona tus entregas como distribuidor.</p>
+  <div class="hero">
+    <button class="rolecard" id="rP"><div class="ic" aria-hidden="true">🏠</div><b>Soy poblador</b><p class="hint">Pide agua para tu vivienda, paga por adelantado y sigue el estado de tu pedido.</p></button>
+    <button class="rolecard" id="rD"><div class="ic" aria-hidden="true">🚚</div><b>Soy distribuidor</b><p class="hint">Configura tarifas, valida pedidos, organiza la ruta y revisa tus reportes.</p></button>
+  </div>
+  <div class="card" style="margin-top:14px"><b>Tarifas vigentes</b>
+    <p class="hint" style="margin:4px 0 0">Agua: ${soles(S.conf.precio_litro)} por litro · Mantenimiento y limpieza de cilindro: ${soles(S.conf.monto_mantenimiento)} (monto fijo) · Cobertura: ${S.conf.radio_km} km a la redonda</p></div>`;
+  $('#rP').onclick = () => { S.rol = 'poblador'; ir('p-datos'); };
+  $('#rD').onclick = () => { S.rol = 'distribuidor'; ir('d-login'); };
+}
+
+/* ========== POBLADOR: IDENTIFICACIÓN Y UBICACIÓN ========== */
+function vPDatos(app) {
+  const p = S.poblador || {};
+  app.innerHTML = `
+  <div class="steps"><div class="on">1. Mis datos</div><div>2. Pedido y pago</div><div>3. Confirmación</div></div>
+  <h1>${S.poblador ? 'Mis datos' : 'Identifícate'}</h1>
+  <p class="sub">Necesitamos tus datos para ubicar tu vivienda y comunicarnos contigo o con tu familia.</p>
+  <form id="f" novalidate>
+  <div class="grid2">
+   <div class="card">
+    <label for="dni">DNI</label>
+    <div class="row"><input id="dni" inputmode="numeric" maxlength="8" value="${esc(p.dni)}" placeholder="70451236" style="flex:1">
+    <button type="button" class="btn" id="buscar">Buscar mis datos</button></div>
+    <div class="ferr" id="e-dni"></div>
+    <label for="nombres">Nombres y apellidos</label><input id="nombres" value="${esc(p.nombres)}" placeholder="Rosa Quispe Huamán"><div class="ferr" id="e-nombres"></div>
+    <label for="telefono">Celular</label><input id="telefono" inputmode="tel" maxlength="9" value="${esc(p.telefono)}" placeholder="987111222"><div class="ferr" id="e-telefono"></div>
+    <label for="contacto_familiar">Familiar de contacto</label><input id="contacto_familiar" value="${esc(p.contacto_familiar)}" placeholder="Juan Quispe (hijo)"><div class="ferr" id="e-contacto_familiar"></div>
+    <label for="telefono_familiar">Celular del familiar</label><input id="telefono_familiar" inputmode="tel" maxlength="9" value="${esc(p.telefono_familiar)}" placeholder="987333444"><div class="ferr" id="e-telefono_familiar"></div>
+   </div>
+   <div class="card">
+    <label>Ubicación de tu vivienda</label>
+    <p class="hint" style="margin:0 0 8px">Toca el mapa donde está tu casa. El círculo es la zona de cobertura.</p>
+    <div id="m" class="map"></div>
+    <div class="row" style="margin-top:8px"><button type="button" class="btn" id="gps">Usar mi ubicación</button><span class="hint" id="dist"></span></div>
+    <div class="ferr" id="e-ubic"></div>
+    <label for="referencia">Referencia para llegar</label><textarea id="referencia" rows="2" placeholder="Mz. B Lt. 4, frente a la losa deportiva">${esc(p.referencia)}</textarea><div class="ferr" id="e-referencia"></div>
+   </div>
+  </div>
+  <div id="fmsg"></div>
+  <button class="btn pri full" id="guardar">Guardar y continuar</button>
+  </form>`;
+  const base = [S.conf.base_lat, S.conf.base_lng];
+  mapaBase('m', p.lat ? [p.lat, p.lng] : base, 14);
+  L.circle(base, {radius:S.conf.radio_km*1000, color:'#1597c9', weight:1.5, fillOpacity:.06}).addTo(mapa);
+  L.marker(base, {icon:icono('D', '#0b3d63')}).addTo(mapa).bindTooltip('Punto del distribuidor');
+  let pos = p.lat ? {lat:p.lat, lng:p.lng} : null, mk = null;
+  const poner = ll => {
+    pos = {lat:+ll.lat.toFixed(6), lng:+ll.lng.toFixed(6)};
+    if (mk) mk.setLatLng(pos); else mk = L.marker(pos, {icon:icono('🏠', '#17834a')}).addTo(mapa);
+    const d = km({lat:S.conf.base_lat, lng:S.conf.base_lng}, pos);
+    const dentro = d <= S.conf.radio_km;
+    $('#dist').innerHTML = dentro ? `<span style="color:var(--ok)">Dentro de la cobertura (${d.toFixed(1)} km)</span>` : `<span style="color:var(--err)">Fuera de la cobertura (${d.toFixed(1)} km)</span>`;
+    $('#e-ubic').textContent = '';
+  };
+  if (pos) poner(pos);
+  mapa.on('click', e => poner(e.latlng));
+  $('#gps').onclick = () => {
+    if (!navigator.geolocation) { $('#e-ubic').textContent = 'Tu navegador no permite obtener la ubicación. Marca tu casa en el mapa.'; return; }
+    navigator.geolocation.getCurrentPosition(g => { const ll = {lat:g.coords.latitude, lng:g.coords.longitude}; poner(ll); mapa.setView(ll, 16); },
+      () => { $('#e-ubic').textContent = 'No se pudo obtener tu ubicación. Marca tu casa en el mapa.'; });
+  };
+  $('#buscar').onclick = async () => {
+    const dni = $('#dni').value.trim();
+    if (!/^\d{8}$/.test(dni)) { $('#e-dni').textContent = 'Ingresa un DNI de 8 dígitos.'; return; }
+    const x = await api.findPoblador(dni);
+    if (!x) { $('#e-dni').textContent = ''; $('#fmsg').innerHTML = '<div class="msg info">No encontramos tus datos. Completa el formulario para registrarte.</div>'; return; }
+    S.poblador = x; vPDatos(app); $('#fmsg').innerHTML = `<div class="msg ok">Bienvenido de nuevo, ${esc(x.nombres.split(' ')[0])}. Revisa tus datos y continúa.</div>`;
+  };
+  $('#f').addEventListener('submit', async e => {
+    e.preventDefault();
+    const v = id => $('#' + id).value.trim();
+    const reglas = {
+      dni: [/^\d{8}$/.test(v('dni')), 'Ingresa un DNI de 8 dígitos.'],
+      nombres: [v('nombres').length >= 5, 'Escribe tus nombres y apellidos.'],
+      telefono: [/^9\d{8}$/.test(v('telefono')), 'Ingresa un celular de 9 dígitos que empiece con 9.'],
+      contacto_familiar: [v('contacto_familiar').length >= 3, 'Indica el nombre de un familiar.'],
+      telefono_familiar: [/^9\d{8}$/.test(v('telefono_familiar')), 'Ingresa un celular de 9 dígitos que empiece con 9.'],
+      referencia: [v('referencia').length >= 5, 'Escribe una referencia para ubicar tu casa.']
+    };
+    let ok = true;
+    for (const [k, [bien, m]] of Object.entries(reglas)) { $('#e-' + k).textContent = bien ? '' : m; ok = ok && bien; }
+    if (!pos) { $('#e-ubic').textContent = 'Marca la ubicación de tu vivienda en el mapa.'; ok = false; }
+    else if (km({lat:S.conf.base_lat, lng:S.conf.base_lng}, pos) > S.conf.radio_km) { $('#e-ubic').textContent = 'Tu vivienda está fuera de la zona de cobertura. Por ahora no podemos atenderte.'; ok = false; }
+    if (!ok) { $('#fmsg').innerHTML = '<div class="msg err">Revisa los campos marcados.</div>'; return; }
+    const b = $('#guardar'); b.disabled = true; b.textContent = 'Guardando…';
+    try {
+      S.poblador = await api.savePoblador({dni:v('dni'), nombres:v('nombres'), telefono:v('telefono'), contacto_familiar:v('contacto_familiar'), telefono_familiar:v('telefono_familiar'), referencia:v('referencia'), lat:pos.lat, lng:pos.lng});
+      ir('p-pedido');
+    } catch (er) { $('#fmsg').innerHTML = `<div class="msg err">${esc(er.message)}</div>`; b.disabled = false; b.textContent = 'Guardar y continuar'; }
+  });
+}
+
+/* ========== POBLADOR: PEDIDO Y PAGO ========== */
+function vPPedido(app) {
+  if (!S.poblador) return ir('p-datos');
+  const c = S.conf;
+  app.innerHTML = `
+  <div class="steps"><div>1. Mis datos</div><div class="on">2. Pedido y pago</div><div>3. Confirmación</div></div>
+  <h1>Solicitar agua</h1>
+  <p class="sub">Entrega en: ${esc(S.poblador.referencia)}</p>
+  <form id="f" novalidate><div class="grid2">
+  <div>
+   <div class="card"><h2>¿Cuánta agua necesitas?</h2>
+    <div class="chips" id="chips">${[250,500,1000,1100].map(l => `<button type="button" class="chip" data-l="${l}">${num(l)} L${l===1100?' (cilindro)':''}</button>`).join('')}</div>
+    <label for="litros">Litros</label><input id="litros" type="number" min="50" max="10000" step="50" inputmode="numeric" value="500">
+    <div class="hint">Mínimo 50 L, máximo 10 000 L.</div><div class="ferr" id="e-litros"></div>
+   </div>
+   <div class="card"><h2>Nivel de servicio</h2>
+    <label class="opt on" id="o1"><input type="radio" name="serv" value="solo_agua" checked><span><b>Solo agua</b><span class="hint">${soles(c.precio_litro)} por litro</span></span></label>
+    <label class="opt" id="o2"><input type="radio" name="serv" value="agua_mantenimiento"><span><b>Agua + mantenimiento y limpieza de cilindro</b><span class="hint">${soles(c.precio_litro)} por litro + ${soles(c.monto_mantenimiento)} fijo</span></span></label>
+   </div>
+  </div>
+  <div>
+   <div class="card"><h2>Resumen</h2>
+    <div class="row" style="justify-content:space-between"><span id="rL"></span><span id="rA"></span></div>
+    <div class="row" style="justify-content:space-between"><span>Mantenimiento y limpieza</span><span id="rM"></span></div>
+    <div class="total"><span>Total a pagar</span><span class="v" id="rT"></span></div>
+   </div>
+   <div class="card"><h2>Pago por adelantado</h2>
+    <div class="msg info">Paga el total por Yape o Plin al <b>${esc(CFG.yape)}</b> (${esc(CFG.titular)}) y registra los datos de tu operación.</div>
+    <label for="metodo">Método de pago</label><select id="metodo"><option>Yape</option><option>Plin</option><option>Transferencia</option></select>
+    <label for="op">Número de operación</label><input id="op" inputmode="numeric" maxlength="12" placeholder="12345678"><div class="ferr" id="e-op"></div>
+    <label for="monto">Monto pagado (S/)</label><input id="monto" type="number" step="0.01" min="0" inputmode="decimal"><div class="ferr" id="e-monto"></div>
+    <label class="opt" style="margin-top:12px"><input type="checkbox" id="conf"><span>Confirmo que ya realicé el pago y que los datos son correctos.</span></label>
+    <div class="ferr" id="e-conf"></div>
+   </div>
+  </div></div>
+  <div id="fmsg"></div>
+  <button class="btn pri full" id="enviar">Confirmar mi pedido</button>
+  </form>`;
+  let montoEditado = false;
+  const calc = () => {
+    const l = +$('#litros').value || 0, s = document.querySelector('input[name=serv]:checked').value;
+    const a = l * c.precio_litro, m = s === 'agua_mantenimiento' ? +c.monto_mantenimiento : 0, t = Math.round((a + m) * 100) / 100;
+    $('#rL').textContent = `${num(l)} L × ${soles(c.precio_litro)}`; $('#rA').textContent = soles(a);
+    $('#rM').textContent = soles(m); $('#rT').textContent = soles(t);
+    $('#o1').classList.toggle('on', s === 'solo_agua'); $('#o2').classList.toggle('on', s !== 'solo_agua');
+    document.querySelectorAll('.chip').forEach(ch => ch.classList.toggle('on', +ch.dataset.l === l));
+    if (!montoEditado) $('#monto').value = t.toFixed(2);
+    return {l, s, t};
+  };
+  calc();
+  $('#chips').onclick = e => { const b = e.target.closest('.chip'); if (b) { $('#litros').value = b.dataset.l; calc(); } };
+  $('#litros').oninput = calc;
+  document.querySelectorAll('input[name=serv]').forEach(r => r.onchange = calc);
+  $('#monto').oninput = () => { montoEditado = true; };
+  $('#f').addEventListener('submit', async e => {
+    e.preventDefault();
+    const {l, s, t} = calc(), op = $('#op').value.trim(), monto = +$('#monto').value;
+    const chk = {litros:[l >= 50 && l <= 10000, 'Ingresa entre 50 y 10 000 litros.'], op:[/^\d{6,12}$/.test(op), 'Ingresa el número de operación (6 a 12 dígitos).'],
+      monto:[monto > 0, 'Ingresa el monto que pagaste.'], conf:[$('#conf').checked, 'Confirma que realizaste el pago.']};
+    let ok = true;
+    for (const [k, [b, m]] of Object.entries(chk)) { $('#e-' + k).textContent = b ? '' : m; ok = ok && b; }
+    if (!ok) { $('#fmsg').innerHTML = '<div class="msg err">Revisa los campos marcados.</div>'; return; }
+    if (Math.abs(monto - t) > 0.009) $('#fmsg').innerHTML = `<div class="msg warn">El monto pagado (${soles(monto)}) no coincide con el total (${soles(t)}). El distribuidor podría rechazar tu pedido.</div>`;
+    const b = $('#enviar'); b.disabled = true; b.textContent = 'Enviando…';
+    try {
+      S.ultimoPedido = await api.crearPedido({poblador_id:S.poblador.id, litros:l, servicio:s, metodo_pago:$('#metodo').value, nro_operacion:op, monto_pagado:monto});
+      ir('p-ok');
+    } catch (er) { $('#fmsg').innerHTML = `<div class="msg err">${esc(er.message)}</div>`; b.disabled = false; b.textContent = 'Confirmar mi pedido'; }
+  });
+}
+
+function vPOk(app) {
+  const x = S.ultimoPedido;
+  app.innerHTML = `
+  <div class="steps"><div>1. Mis datos</div><div>2. Pedido y pago</div><div class="on">3. Confirmación</div></div>
+  <div class="card" style="text-align:center;max-width:560px;margin:0 auto 14px">
+   <div style="font-size:44px" aria-hidden="true">✅</div>
+   <h1>Pedido registrado</h1>
+   <p class="sub">Tu pedido N.° ${x.id} fue registrado. El distribuidor validará tu pago y te asignará fecha y hora de entrega.</p>
+   <dl style="display:grid;grid-template-columns:auto 1fr;gap:6px 14px;text-align:left;max-width:380px;margin:0 auto">
+    <dt>Litros</dt><dd>${num(x.litros)} L</dd><dt>Servicio</dt><dd>${SERV[x.servicio]}</dd>
+    <dt>Total</dt><dd><b>${soles(x.total)}</b></dd><dt>Pagado</dt><dd>${soles(x.monto_pagado)} (${esc(x.metodo_pago)}, op. ${esc(x.nro_operacion)})</dd>
+    <dt>Estado</dt><dd><span class="badge b-${x.estado}">${EST[x.estado]}</span></dd></dl>
+   <button class="btn pri full" id="ver" style="margin-top:16px">Ver mis pedidos</button>
+  </div>`;
+  $('#ver').onclick = () => ir('p-mis');
+}
+
+async function vPMis(app) {
+  const L_ = await api.misPedidos(S.poblador.id);
+  app.innerHTML = `<div class="row" style="justify-content:space-between"><h1>Mis pedidos</h1><button class="btn" id="act">Actualizar</button></div>
+  <p class="sub">Aquí ves si tu pedido fue aceptado o rechazado, y la fecha y hora de entrega.</p>
+  ${L_.length ? L_.map(x => `<div class="ped"><div class="top"><div><b>Pedido N.° ${x.id}</b><div class="hint">${fCreado(x.creado)}</div></div><span class="badge b-${x.estado}">${EST[x.estado]}</span></div>
+   ${x.estado === 'aceptado' ? `<div class="msg info">Entrega programada: <b>${fFecha(x.fecha_entrega)} a las ${fHora(x.hora_entrega)}</b></div>` : ''}
+   ${x.estado === 'entregado' ? `<div class="msg ok">Entregado el ${fFecha(x.fecha_entrega)}</div>` : ''}
+   ${x.estado === 'rechazado' ? `<div class="msg err">Motivo: ${esc(x.motivo_rechazo || 'No especificado')}</div>` : ''}
+   ${x.estado === 'pendiente' ? `<div class="msg warn">El distribuidor está validando tu pago.</div>` : ''}
+   <dl><dt>Litros</dt><dd>${num(x.litros)} L</dd><dt>Servicio</dt><dd>${SERV[x.servicio]}</dd><dt>Total</dt><dd>${soles(x.total)}</dd><dt>Pago</dt><dd>${esc(x.metodo_pago)} · op. ${esc(x.nro_operacion)} · ${soles(x.monto_pagado)}</dd></dl></div>`).join('')
+   : '<div class="card">Aún no tienes pedidos. <button class="btn pri" id="nuevo">Hacer mi primer pedido</button></div>'}`;
+  $('#act').onclick = () => render();
+  if ($('#nuevo')) $('#nuevo').onclick = () => ir('p-pedido');
+  timer = setInterval(() => { if (S.vista === 'p-mis') render(); }, 30000);
+}
+
+/* ========== DISTRIBUIDOR ========== */
+function vDLogin(app) {
+  app.innerHTML = `<div class="card" style="max-width:420px;margin:20px auto">
+   <h1>Acceso distribuidor</h1><p class="sub">Ingresa tu PIN para administrar el servicio.</p>
+   <form id="f" novalidate><label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
+   <div class="hint">PIN de demostración: 1234</div><div class="ferr" id="e-pin"></div>
+   <button class="btn pri full" style="margin-top:12px">Ingresar</button></form></div>`;
+  $('#f').addEventListener('submit', e => { e.preventDefault();
+    if ($('#pin').value === CFG.pinDistribuidor) ir('d-pedidos'); else $('#e-pin').textContent = 'PIN incorrecto. Inténtalo de nuevo.'; });
+}
+
+function vDTarifas(app) {
+  const c = S.conf;
+  app.innerHTML = `<h1>Tarifas y cobertura</h1><p class="sub">Estas condiciones se aplican a los pedidos nuevos. Los pedidos ya registrados conservan su tarifa.</p>
+  <form id="f" novalidate><div class="grid2"><div class="card">
+   <label for="pl">Precio por litro de agua (S/)</label><input id="pl" type="number" step="0.001" min="0.001" value="${c.precio_litro}"><div class="ferr" id="e-pl"></div>
+   <label for="mm">Monto fijo por mantenimiento y limpieza de cilindro (S/)</label><input id="mm" type="number" step="0.5" min="0" value="${c.monto_mantenimiento}"><div class="ferr" id="e-mm"></div>
+   <label for="rk">Radio de cobertura (km)</label><input id="rk" type="number" step="0.5" min="0.5" max="50" value="${c.radio_km}"><div class="ferr" id="e-rk"></div>
+   <div class="msg info" id="ej"></div>
+   <div class="hint">Última actualización: ${c.actualizado ? fCreado(c.actualizado) : '—'}</div>
+  </div><div class="card"><label>Punto de partida del distribuidor</label><p class="hint" style="margin:0 0 8px">Arrastra el marcador D para cambiarlo.</p><div id="m" class="map"></div></div></div>
+  <div id="fmsg"></div><button class="btn pri full">Guardar tarifas</button></form>`;
+  let base = {lat:c.base_lat, lng:c.base_lng};
+  mapaBase('m', [base.lat, base.lng], 13);
+  const circ = L.circle(base, {radius:c.radio_km*1000, color:'#1597c9', weight:1.5, fillOpacity:.06}).addTo(mapa);
+  const mk = L.marker(base, {icon:icono('D', '#0b3d63'), draggable:true}).addTo(mapa);
+  mk.on('dragend', () => { const ll = mk.getLatLng(); base = {lat:+ll.lat.toFixed(6), lng:+ll.lng.toFixed(6)}; circ.setLatLng(ll); });
+  const ej = () => { const pl = +$('#pl').value || 0, mm = +$('#mm').value || 0; circ.setRadius((+$('#rk').value || 0) * 1000);
+    $('#ej').innerHTML = `Ejemplo: 1 100 L con mantenimiento = ${soles(1100*pl + mm)} · 500 L solo agua = ${soles(500*pl)}`; };
+  ej(); ['#pl','#mm','#rk'].forEach(s => $(s).oninput = ej);
+  $('#f').addEventListener('submit', async e => { e.preventDefault();
+    const pl = +$('#pl').value, mm = +$('#mm').value, rk = +$('#rk').value;
+    const chk = {pl:[pl > 0, 'El precio por litro debe ser mayor que 0.'], mm:[mm >= 0 && $('#mm').value !== '', 'Ingresa el monto fijo (puede ser 0).'], rk:[rk > 0, 'El radio debe ser mayor que 0.']};
+    let ok = true; for (const [k, [b, m]] of Object.entries(chk)) { $('#e-' + k).textContent = b ? '' : m; ok = ok && b; }
+    if (!ok) return;
+    try { S.conf = await api.saveConfig({precio_litro:pl, monto_mantenimiento:mm, radio_km:rk, base_lat:base.lat, base_lng:base.lng});
+      $('#fmsg').innerHTML = '<div class="msg ok">Tarifas vigentes actualizadas.</div>'; }
+    catch (er) { $('#fmsg').innerHTML = `<div class="msg err">${esc(er.message)}</div>`; }
+  });
+}
+
+async function vDPedidos(app) {
+  const todos = await api.pedidos();
+  const cnt = e => todos.filter(x => e === 'todos' || x.estado === e).length;
+  const lista = todos.filter(x => S.filtro === 'todos' || x.estado === S.filtro);
+  app.innerHTML = `<div class="row" style="justify-content:space-between"><h1>Pedidos</h1><button class="btn" id="act">Actualizar</button></div>
+  <p class="sub">Valida el pago, acepta o rechaza, y asigna fecha y hora de atención.</p>
+  <div class="chips" id="fil">${[['pendiente','Por validar'],['aceptado','Aceptados'],['entregado','Entregados'],['rechazado','Rechazados'],['todos','Todos']].map(([k,l]) => `<button class="chip ${S.filtro===k?'on':''}" data-f="${k}">${l} (${cnt(k)})</button>`).join('')}</div>
+  <div id="lista">${lista.length ? lista.map(tarjeta).join('') : '<div class="card">No hay pedidos en esta lista.</div>'}</div>`;
+  $('#act').onclick = () => render();
+  $('#fil').onclick = e => { const b = e.target.closest('.chip'); if (b) { S.filtro = b.dataset.f; render(); } };
+  $('#lista').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    const id = +b.dataset.id, box = b.closest('.ped'), out = box.querySelector('.res');
+    if (b.dataset.a === 'rech') { box.querySelector('.rz').hidden = false; return; }
+    try {
+      if (b.dataset.a === 'acep') {
+        const f = box.querySelector('.fe').value, h = box.querySelector('.ho').value;
+        if (!f || !h) { out.innerHTML = '<div class="msg err">Asigna fecha y hora de entrega.</div>'; return; }
+        if (f < hoy()) { out.innerHTML = '<div class="msg err">La fecha no puede ser anterior a hoy.</div>'; return; }
+        b.disabled = true; await api.actualizar(id, {estado:'aceptado', pago_validado:true, fecha_entrega:f, hora_entrega:h, motivo_rechazo:null});
+      } else if (b.dataset.a === 'conf-rech') {
+        const m = box.querySelector('.mo').value; b.disabled = true;
+        await api.actualizar(id, {estado:'rechazado', pago_validado:false, motivo_rechazo:m});
+      } else if (b.dataset.a === 'entr') { b.disabled = true; await api.actualizar(id, {estado:'entregado'}); }
+      render();
+    } catch (er) { out.innerHTML = `<div class="msg err">${esc(er.message)}</div>`; b.disabled = false; }
+  });
+}
+function tarjeta(x) {
+  const p = x.pobladores || {}, dif = Math.round((x.monto_pagado - x.total) * 100) / 100;
+  const pago = dif === 0 ? '<span style="color:var(--ok)">✓ Monto coincide con el total</span>' : `<span style="color:var(--err)">✗ Diferencia de ${soles(dif)}</span>`;
+  return `<div class="ped"><div class="top"><div><b>N.° ${x.id} · ${esc(p.nombres)}</b><div class="hint">${fCreado(x.creado)} · DNI ${esc(p.dni)}</div></div><span class="badge b-${x.estado}">${EST[x.estado]}</span></div>
+  <dl><dt>Pedido</dt><dd>${num(x.litros)} L · ${SERV[x.servicio]}</dd><dt>Total</dt><dd><b>${soles(x.total)}</b></dd>
+  <dt>Pago</dt><dd>${esc(x.metodo_pago)} · op. ${esc(x.nro_operacion)} · ${soles(x.monto_pagado)}<br>${pago}</dd>
+  <dt>Contacto</dt><dd>${esc(p.telefono)} · Familiar: ${esc(p.contacto_familiar)} (${esc(p.telefono_familiar)})</dd>
+  <dt>Dirección</dt><dd>${esc(p.referencia)}</dd>
+  ${x.fecha_entrega ? `<dt>Entrega</dt><dd>${fFecha(x.fecha_entrega)} ${fHora(x.hora_entrega)}</dd>` : ''}
+  ${x.motivo_rechazo ? `<dt>Motivo</dt><dd>${esc(x.motivo_rechazo)}</dd>` : ''}</dl>
+  ${x.estado === 'pendiente' ? `<div class="row"><div style="flex:1 1 140px"><label>Fecha de entrega</label><input type="date" class="fe" min="${hoy()}" value="${manana()}"></div>
+    <div style="flex:1 1 110px"><label>Hora</label><input type="time" class="ho" value="09:00"></div></div>
+    <div class="row" style="margin-top:10px"><button class="btn ok" data-a="acep" data-id="${x.id}">Aceptar y programar</button><button class="btn bad" data-a="rech" data-id="${x.id}">Rechazar</button></div>
+    <div class="rz" hidden><label>Motivo del rechazo</label><select class="mo"><option>El monto pagado no coincide con el total</option><option>No se encontró la operación de pago</option><option>Sin capacidad de atención en la fecha</option><option>Datos de ubicación incompletos</option></select>
+    <button class="btn bad" style="margin-top:8px" data-a="conf-rech" data-id="${x.id}">Confirmar rechazo</button></div>` : ''}
+  ${x.estado === 'aceptado' ? `<button class="btn ok" data-a="entr" data-id="${x.id}">Marcar como entregado</button>` : ''}
+  <div class="res"></div></div>`;
+}
+
+/* Ruta: vecino más cercano desde el punto del distribuidor */
+function optimizar(base, puntos) {
+  const pend = [...puntos], orden = []; let act = base, total = 0;
+  while (pend.length) {
+    let bi = 0, bd = Infinity;
+    pend.forEach((p, i) => { const d = km(act, p.pos); if (d < bd) { bd = d; bi = i; } });
+    const [sig] = pend.splice(bi, 1); sig.tramo = bd; total += bd; orden.push(sig); act = sig.pos;
+  }
+  return {orden, total};
+}
+const largo = (base, ps) => ps.reduce((a, p, i) => a + km(i ? ps[i-1].pos : base, p.pos), 0);
+
+async function vDRuta(app) {
+  const todos = await api.pedidos();
+  const ac = todos.filter(x => x.estado === 'aceptado');
+  const fechas = [...new Set(ac.map(x => x.fecha_entrega))].sort();
+  if (!S.fechaRuta || !fechas.includes(S.fechaRuta)) S.fechaRuta = fechas.find(f => f >= hoy()) || fechas[0] || hoy();
+  const base = {lat:S.conf.base_lat, lng:S.conf.base_lng};
+  const del = ac.filter(x => x.fecha_entrega === S.fechaRuta).map(x => ({...x, pos:{lat:x.pobladores.lat, lng:x.pobladores.lng}}))
+    .sort((a, b) => (a.hora_entrega || '').localeCompare(b.hora_entrega || ''));
+  const {orden, total} = optimizar(base, del), sinOpt = largo(base, del);
+  const litros = orden.reduce((a, x) => a + x.litros, 0);
+  app.innerHTML = `<h1>Ruta de entregas</h1><p class="sub">Orden optimizado por cercanía entre viviendas, saliendo del punto del distribuidor.</p>
+  <div class="row"><label for="fr" style="margin:0">Fecha</label><select id="fr" style="max-width:220px">${(fechas.length ? fechas : [S.fechaRuta]).map(f => `<option value="${f}" ${f===S.fechaRuta?'selected':''}>${fFecha(f)}</option>`).join('')}</select></div>
+  <div class="kpis" style="margin-top:12px"><div class="kpi"><div class="l">Entregas</div><div class="n">${orden.length}</div></div>
+   <div class="kpi"><div class="l">Litros a repartir</div><div class="n">${num(litros)}</div></div>
+   <div class="kpi"><div class="l">Recorrido optimizado</div><div class="n">${total.toFixed(1)} km</div></div>
+   <div class="kpi"><div class="l">Ahorro vs. orden por hora</div><div class="n">${Math.max(0, sinOpt - total).toFixed(1)} km</div></div></div>
+  ${orden.length ? `<div class="grid2"><div class="card"><div id="m" class="map big"></div></div>
+  <div class="card"><h2>Orden de visita</h2>${orden.map((x, i) => `<div class="stop"><div class="num">${i+1}</div><div style="flex:1"><b>${esc(x.pobladores.nombres)}</b>
+   <div class="hint">${esc(x.pobladores.referencia)}</div><div style="font-size:14px">${num(x.litros)} L · ${x.servicio==='agua_mantenimiento'?'con mantenimiento':'solo agua'} · ${fHora(x.hora_entrega)} · ${esc(x.pobladores.telefono)}</div>
+   <div class="hint">Tramo: ${x.tramo.toFixed(2)} km</div></div></div>`).join('')}
+   <div id="fmsg"></div><div class="row" style="margin-top:12px"><button class="btn pri" id="guardar">Guardar orden de ruta</button></div></div></div>`
+   : '<div class="card">No hay entregas aceptadas para esta fecha. Acepta pedidos en la pestaña Pedidos.</div>'}`;
+  $('#fr').onchange = e => { S.fechaRuta = e.target.value; render(); };
+  if (!orden.length) return;
+  mapaBase('m', [base.lat, base.lng], 14);
+  L.marker(base, {icon:icono('D', '#0b3d63')}).addTo(mapa).bindTooltip('Salida del distribuidor');
+  orden.forEach((x, i) => L.marker(x.pos, {icon:icono(i+1, '#1597c9')}).addTo(mapa).bindTooltip(`${i+1}. ${esc(x.pobladores.nombres)} · ${num(x.litros)} L`));
+  const linea = L.polyline([base, ...orden.map(x => x.pos)], {color:'#0b3d63', weight:3, dashArray:'6 6'}).addTo(mapa);
+  mapa.fitBounds(linea.getBounds(), {padding:[30, 30]});
+  $('#guardar').onclick = async () => {
+    try { await Promise.all(orden.map((x, i) => api.actualizar(x.id, {orden_ruta:i+1})));
+      $('#fmsg').innerHTML = '<div class="msg ok">Orden de ruta guardado.</div>'; }
+    catch (er) { $('#fmsg').innerHTML = `<div class="msg err">${esc(er.message)}</div>`; }
+  };
+}
+
+async function vDReportes(app) {
+  const todos = await api.pedidos();
+  if (!S.desde) { const d = new Date(); d.setDate(1); S.desde = ymd(d); S.hasta = hoy(); }
+  const R = todos.filter(x => { const f = ymd(new Date(x.creado)); return f >= S.desde && f <= S.hasta; });
+  const k = calcularKpis(R);
+  const mx = Math.max(1, ...Object.values(k.porEstado));
+  app.innerHTML = `<h1>Reportes del negocio</h1><p class="sub">Resultados de la operación según la fecha de registro de los pedidos.</p>
+  <div class="row card"><div><label for="de" style="margin-top:0">Desde</label><input type="date" id="de" value="${S.desde}"></div>
+   <div><label for="ha" style="margin-top:0">Hasta</label><input type="date" id="ha" value="${S.hasta}"></div>
+   <button class="btn pri" id="pdf" style="margin-left:auto;align-self:flex-end">Descargar PDF</button></div>
+  <div id="fmsg"></div>
+  <div class="kpis">${k.tarjetas.map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="n">${v}</div></div>`).join('')}</div>
+  <div class="grid2"><div class="card"><h2>Pedidos por estado</h2>${Object.entries(k.porEstado).map(([e, n]) => `<div class="bar"><span class="t">${EST[e]}</span><span class="f" style="width:${n/mx*60}%"></span><span class="x">${n}</span></div>`).join('')}</div>
+  <div class="card"><h2>Ingresos por servicio</h2>${Object.entries(k.porServicio).map(([s, v]) => `<div class="bar"><span class="t">${s==='solo_agua'?'Solo agua':'Con mantenimiento'}</span><span class="f" style="width:${v/Math.max(1,k.facturado)*60}%"></span><span class="x">${soles(v)}</span></div>`).join('')}</div></div>
+  <div class="card"><h2>Detalle de pedidos</h2><div class="scroll"><table><thead><tr><th>N.°</th><th>Fecha</th><th>Poblador</th><th>Litros</th><th>Servicio</th><th>Total</th><th>Estado</th></tr></thead>
+  <tbody>${R.map(x => `<tr><td>${x.id}</td><td>${fCreado(x.creado).slice(0,10)}</td><td>${esc(x.pobladores?.nombres)}</td><td>${num(x.litros)}</td><td>${x.servicio==='solo_agua'?'Solo agua':'Con mant.'}</td><td>${soles(x.total)}</td><td><span class="badge b-${x.estado}">${EST[x.estado]}</span></td></tr>`).join('') || '<tr><td colspan="7">Sin pedidos en el periodo.</td></tr>'}</tbody></table></div></div>`;
+  $('#de').onchange = e => { S.desde = e.target.value; render(); };
+  $('#ha').onchange = e => { S.hasta = e.target.value; render(); };
+  $('#pdf').onclick = () => {
+    try { pdf(R, k); $('#fmsg').innerHTML = '<div class="msg ok">Reporte PDF descargado.</div>'; }
+    catch (er) { $('#fmsg').innerHTML = `<div class="msg err">No se pudo generar el PDF: ${esc(er.message)}</div>`; }
+  };
+}
+function calcularKpis(R) {
+  const acep = R.filter(x => x.estado === 'aceptado' || x.estado === 'entregado'), entr = R.filter(x => x.estado === 'entregado');
+  const facturado = acep.reduce((a, x) => a + +x.total, 0), litrosEnt = entr.reduce((a, x) => a + x.litros, 0);
+  const decididos = R.filter(x => x.estado !== 'pendiente').length;
+  const porEstado = {pendiente:0, aceptado:0, entregado:0, rechazado:0}; R.forEach(x => porEstado[x.estado]++);
+  const porServicio = {solo_agua:0, agua_mantenimiento:0}; acep.forEach(x => porServicio[x.servicio] += +x.total);
+  const tarjetas = [['Pedidos recibidos', R.length], ['Litros entregados', num(litrosEnt)], ['Litros programados', num(acep.filter(x => x.estado==='aceptado').reduce((a, x) => a + x.litros, 0))],
+    ['Monto facturado', soles(facturado)], ['Ticket promedio', soles(acep.length ? facturado / acep.length : 0)],
+    ['Tasa de aceptación', (decididos ? Math.round(acep.length / decididos * 100) : 0) + ' %'], ['Pedidos rechazados', porEstado.rechazado],
+    ['Con mantenimiento', acep.filter(x => x.servicio === 'agua_mantenimiento').length]];
+  return {tarjetas, porEstado, porServicio, facturado};
+}
+function pdf(R, k) {
+  const { jsPDF } = window.jspdf, doc = new jsPDF();
+  doc.setFillColor(11, 61, 99); doc.rect(0, 0, 210, 26, 'F');
+  doc.setTextColor(255); doc.setFontSize(17); doc.text('AguaRuta · Reporte de operación', 14, 16);
+  doc.setTextColor(30); doc.setFontSize(10);
+  doc.text(`Periodo: ${fFecha(S.desde)} al ${fFecha(S.hasta)}    Generado: ${fCreado(new Date().toISOString())}`, 14, 34);
+  doc.text(`Tarifas vigentes: ${soles(S.conf.precio_litro)} por litro · Mantenimiento: ${soles(S.conf.monto_mantenimiento)}`, 14, 40);
+  doc.autoTable({startY:46, head:[['Indicador', 'Valor']], body:k.tarjetas.map(([l, v]) => [l, String(v)]), theme:'grid', headStyles:{fillColor:[21,151,201]}, styles:{fontSize:10}, tableWidth:110});
+  doc.autoTable({startY:doc.lastAutoTable.finalY + 8, head:[['N.°','Fecha','Poblador','Litros','Servicio','Total','Estado']],
+    body:R.map(x => [x.id, fCreado(x.creado).slice(0,10), x.pobladores?.nombres || '', num(x.litros), x.servicio==='solo_agua'?'Solo agua':'Con mant.', soles(x.total), EST[x.estado]]),
+    theme:'striped', headStyles:{fillColor:[11,61,99]}, styles:{fontSize:9}});
+  doc.save(`reporte-aguaruta-${S.desde}-a-${S.hasta}.pdf`);
+}
+
+render();
+}
+</script>
+</body>
+</html>
